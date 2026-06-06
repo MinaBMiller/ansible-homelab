@@ -6,10 +6,23 @@
 
 apiVersion: 1
 
+# Remove these data sources (by name) before (re)creating them below.
+# Needed because the originals were provisioned without a fixed `uid`;
+# Grafana won't mutate an existing data source's uid in place, so we
+# delete-then-recreate. This is idempotent — a no-op once they match.
+deleteDatasources:
+  - name: Prometheus
+    orgId: 1
+  - name: Loki
+    orgId: 1
+
 datasources:
   # Prometheus — for metrics (CPU, memory, disk, network)
+  # The fixed `uid` lets provisioned dashboards reference this data source
+  # deterministically, instead of a random uid generated on first start.
   - name: Prometheus
     type: prometheus
+    uid: prometheus
     access: proxy
     url: http://localhost:{{ prometheus_port }}
     isDefault: true
@@ -18,6 +31,7 @@ datasources:
   # Loki — for logs (Suricata alerts, syslog, auth log)
   - name: Loki
     type: loki
+    uid: loki
     access: proxy
     url: http://localhost:{{ loki_port }}
     editable: false

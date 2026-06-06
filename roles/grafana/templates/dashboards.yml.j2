@@ -1,0 +1,24 @@
+# /etc/grafana/provisioning/dashboards/dashboards.yml
+# Managed by Ansible
+#
+# This is a dashboard *provider*. It tells Grafana to watch a folder on disk
+# and automatically import any dashboard JSON files it finds there. Dropping a
+# new .json file into that folder makes the dashboard appear — no clicking,
+# no manual import. That's what makes our dashboards reproducible code.
+
+apiVersion: 1
+
+providers:
+  - name: 'Ansible provisioned'
+    orgId: 1
+    folder: 'Homelab'          # the folder dashboards show up under in the UI
+    type: file
+    disableDeletion: false
+    editable: true             # you can tweak in the UI, but JSON on disk is source of truth
+    updateIntervalSeconds: 30  # how often Grafana rescans the folder for changes
+    allowUiUpdates: true
+    options:
+      # Folder *inside the container* where the JSON files live.
+      # We mount the host's dashboard dir here in tasks/main.yml.
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

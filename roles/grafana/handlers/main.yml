@@ -1,0 +1,12 @@
+---
+# handlers/main.yml — Grafana Role
+#
+# Handlers run once at the end of a play, and only if a task "notifies" them
+# after making a change. Grafana reads provisioning config (data sources and
+# the dashboard provider) at startup, so a restart is needed to pick up edits.
+
+- name: Restart Grafana
+  community.docker.docker_container:
+    name: grafana
+    state: started
+    restart: true

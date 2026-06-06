@@ -24,6 +24,17 @@
     - datasources
     - dashboards
 
+- name: Create dashboard storage directory
+  # Where the dashboard JSON files live on disk. The dashboard *provider*
+  # (configured below) watches this folder and auto-imports anything in it.
+  # It sits under the data dir, which is already mounted into the container.
+  ansible.builtin.file:
+    path: "{{ grafana_data_dir }}/dashboards"
+    state: directory
+    owner: "472"
+    group: "472"
+    mode: '0755'
+
 # ── Configuration ─────────────────────────────────────────────────────────────
 
 - name: Deploy Grafana data source provisioning
@@ -31,6 +42,26 @@
     src: datasources.yml.j2
     dest: /etc/grafana/provisioning/datasources/datasources.yml
     mode: '0644'
+  notify: Restart Grafana
+
+- name: Deploy Grafana dashboard provider
+  ansible.builtin.template:
+    src: dashboards.yml.j2
+    dest: /etc/grafana/provisioning/dashboards/dashboards.yml
+    mode: '0644'
+  notify: Restart Grafana
+
+- name: Deploy dashboards
+  # Copies every dashboard JSON into the watched folder. The provider polls
+  # this directory, so new/changed dashboards appear without a restart — but
+  # we still notify a restart so provider/datasource changes take effect.
+  ansible.builtin.copy:
+    src: "dashboards/"
+    dest: "{{ grafana_data_dir }}/dashboards/"
+    owner: "472"
+    group: "472"
+    mode: '0644'
+  notify: Restart Grafana
 
 # ── Container ─────────────────────────────────────────────────────────────────
 
