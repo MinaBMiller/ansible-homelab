@@ -40,6 +40,14 @@
     mode: '0644'
   notify: Restart Suricata container
 
+- name: Deploy Suricata log rotation
+  ansible.builtin.template:
+    src: logrotate-suricata.j2
+    dest: /etc/logrotate.d/suricata
+    owner: root
+    group: root
+    mode: '0644'
+
 # ── Container ─────────────────────────────────────────────────────────────────
 #
 # Suricata runs in a Docker container with:

@@ -31,3 +31,17 @@ suricata_image: "jasonish/suricata:latest"
 # How often to update threat detection rules (via cron).
 # ET Open rules are free community-maintained signatures from Emerging Threats.
 suricata_rule_update_schedule: "daily"
+
+# ── Log Volume Control ──────────────────────────────────────────────────────
+#
+# flow, netflow and stats events are very high-volume — on a quiet network
+# they made up ~90% of eve.json and filled the small VM disk. They aren't
+# used by the security dashboards, so they're disabled by default. Flip any
+# of these to true if you later want connection/throughput analytics.
+suricata_log_flow: false      # per-connection flow records in eve.json
+suricata_log_netflow: false   # uni-directional netflow records in eve.json
+suricata_log_stats: false     # engine stats — both the eve type AND stats.log
+
+# Log rotation — how many compressed daily copies of each Suricata log to
+# keep. Daily rotation × this count bounds total log disk usage.
+suricata_logrotate_count: 5

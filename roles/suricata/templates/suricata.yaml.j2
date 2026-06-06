@@ -52,18 +52,24 @@ outputs:
             force-magic: no
         - smtp:
             extended: yes
+{% if suricata_log_flow %}
         - flow
+{% endif %}
+{% if suricata_log_netflow %}
         - netflow
+{% endif %}
+{% if suricata_log_stats %}
         - stats:
             totals: yes
             threads: no
+{% endif %}
 
   - fast:
       enabled: yes
       filename: fast.log
 
   - stats:
-      enabled: yes
+      enabled: {{ 'yes' if suricata_log_stats else 'no' }}
       filename: stats.log
       append: yes
       totals: yes

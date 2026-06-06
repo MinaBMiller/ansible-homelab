@@ -1,0 +1,22 @@
+# /etc/logrotate.d/suricata
+# Managed by Ansible — manual changes will be overwritten
+#
+# Bounds Suricata's log disk usage. Without this, eve.json grows forever and
+# fills the VM's small root disk. logrotate runs daily via /etc/cron.daily.
+#
+# After rotating, we send SIGHUP to the Suricata container so it reopens its
+# log files (otherwise it would keep writing to the old, now-renamed file).
+
+/var/log/suricata/*.log /var/log/suricata/*.json {
+    daily
+    rotate {{ suricata_logrotate_count }}
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0644 root root
+    sharedscripts
+    postrotate
+        docker kill -s HUP suricata 2>/dev/null || true
+    endscript
+}
