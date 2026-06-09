@@ -23,6 +23,7 @@
   loop:
     - datasources
     - dashboards
+    - alerting
 
 - name: Create dashboard storage directory
   # Where the dashboard JSON files live on disk. The dashboard *provider*
@@ -60,6 +61,17 @@
     dest: "{{ grafana_data_dir }}/dashboards/"
     owner: "472"
     group: "472"
+    mode: '0644'
+  notify: Restart Grafana
+
+- name: Deploy alert rules
+  # Provisioned alerting: "Service Down" (Prometheus up==0, one alert per
+  # service) and "Suricata No Data" (Loki dead-man's switch). Copied verbatim
+  # (NOT templated) because the rule annotations use Grafana's own {{ $labels }}
+  # syntax, which would collide with Jinja.
+  ansible.builtin.copy:
+    src: "alerting/"
+    dest: /etc/grafana/provisioning/alerting/
     mode: '0644'
   notify: Restart Grafana
 

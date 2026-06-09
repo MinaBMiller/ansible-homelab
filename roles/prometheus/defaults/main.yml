@@ -29,3 +29,16 @@ prometheus_scrape_targets:
   - job_name: "node"
     targets:
       - "localhost:9100"
+  # The services below expose Prometheus metrics, so scraping them gives us a
+  # `up{job=...}` series for each — which the Grafana "Service Down" alert
+  # watches. (Suricata has no metrics endpoint; it's covered by a separate
+  # Loki data-freshness alert instead.)
+  - job_name: "loki"
+    targets:
+      - "localhost:3100"
+  - job_name: "promtail"
+    targets:
+      - "localhost:9080"
+  - job_name: "grafana"
+    targets:
+      - "localhost:3000"

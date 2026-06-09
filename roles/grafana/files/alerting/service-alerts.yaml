@@ -1,0 +1,165 @@
+# /etc/grafana/provisioning/alerting/service-alerts.yaml
+# Managed by Ansible
+#
+# Provisioned Grafana alert rules for homelab service health.
+#
+#   1. "Service Down"      — fires per service when Prometheus can't scrape it
+#                            (up == 0). Covers prometheus, node, loki,
+#                            promtail, grafana.
+#   2. "Suricata No Data"  — dead-man's switch: fires if no Suricata events
+#                            have reached Loki recently. Covers the one service
+#                            with no metrics endpoint, and also catches breaks
+#                            anywhere in the suricata -> promtail -> loki path.
+#
+# These show up under Alerting in the Grafana UI. No external delivery is
+# configured yet (they ride the default notification policy); add a contact
+# point later to get email/Slack/etc.
+#
+# Each rule is a small pipeline of nodes:
+#   A = the data query   ->   B = reduce to a single number   ->   C = threshold
+# The reduce+threshold pair (rather than a single classic condition) is what
+# lets the "Service Down" rule fire one separate alert *per* down service.
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: homelab-service-health
+    folder: Alerts
+    interval: 1m
+    rules:
+      # ── 1. Any scraped service down (up == 0) ──────────────────────────────
+      - uid: homelab-service-down
+        title: Service Down
+        condition: C
+        for: 1m
+        noDataState: NoData
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: >-
+            Service "{{ $labels.job }}" is DOWN — Prometheus cannot scrape
+            target {{ $labels.instance }}.
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: up
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              reducer: last
+              type: reduce
+              refId: B
+          - refId: C
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              type: threshold
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1]
+                  operator:
+                    type: and
+                  query:
+                    params: []
+                  reducer:
+                    type: last
+                    params: []
+                  type: query
+              refId: C
+
+      # ── 2. Suricata dead-man's switch (no events reaching Loki) ────────────
+      - uid: homelab-suricata-no-data
+        title: Suricata No Data
+        condition: C
+        for: 5m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: >-
+            No Suricata events have reached Loki in the last 15 minutes — the
+            IDS pipeline (suricata -> promtail -> loki) may be broken. (Tune the
+            window/for if a quiet network causes false alarms.)
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: loki
+            model:
+              datasource:
+                type: loki
+                uid: loki
+              editorMode: code
+              expr: 'sum(count_over_time({job="suricata"}[15m]))'
+              queryType: instant
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              reducer: last
+              type: reduce
+              refId: B
+          - refId: C
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              type: threshold
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1]
+                  operator:
+                    type: and
+                  query:
+                    params: []
+                  reducer:
+                    type: last
+                    params: []
+                  type: query
+              refId: C
