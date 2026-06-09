@@ -473,6 +473,40 @@ It separates "exists" from "active." You can disable a site by removing the syml
 
 ---
 
+## Dashboards (Grafana, auto-provisioned)
+
+The Grafana role ships ready-made dashboards as **code** — you don't build them
+by hand in the UI. The JSON files live in `roles/grafana/files/dashboards/`, and
+a provisioning provider (`roles/grafana/templates/dashboards.yml.j2`) tells
+Grafana to auto-import everything in that folder on startup. Run the playbook and
+the dashboards simply appear under the **Homelab** folder in Grafana — no manual
+import, no clicking.
+
+Currently included:
+
+| Dashboard | UID | What it shows |
+|-----------|-----|---------------|
+| **Suricata IDS — Security Overview** | `suricata-security` | Alert counts and severity over time, top signatures / categories / source IPs / destination ports, top DNS queries, a high-priority (severity 1–2) table, and a live alert stream. Data comes from Suricata's `eve.json` → Promtail → Loki. |
+| **Host Metrics — System Overview** | `host-metrics` | CPU, memory, disk and uptime tiles; CPU-by-mode, memory, network, load average, disk I/O time series; and per-filesystem usage. Data comes from node_exporter → Prometheus. |
+
+**To apply them:**
+
+```bash
+ansible-playbook playbooks/base.yml          # deploys the Grafana role + dashboards
+# then open http://<vm-ip>:3000  (default login admin/admin — change it on first login)
+# Dashboards → Homelab folder, or go straight to:
+#   http://<vm-ip>:3000/d/suricata-security
+#   http://<vm-ip>:3000/d/host-metrics
+```
+
+**To add your own:** drop a new `*.json` (exported from Grafana, or hand-written)
+into `roles/grafana/files/dashboards/` and re-run the playbook. The provider picks
+it up automatically. Because the dashboards reference data sources by fixed UID
+(`prometheus` / `loki`, set in `datasources.yml.j2`), they work on any fresh
+deployment without manual rewiring.
+
+---
+
 ## How the Pieces Connect
 
 ```
