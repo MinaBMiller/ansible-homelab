@@ -19,6 +19,16 @@
     state: directory
     mode: '0755'
 
+- name: Create Promtail positions directory
+  # Persistent home for Promtail's read-position bookmark. Host-mounted into
+  # the container below so it survives container recreation and reboots.
+  ansible.builtin.file:
+    path: "{{ promtail_positions_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
 - name: Create Loki data directory
   ansible.builtin.file:
     path: "{{ loki_data_dir }}"
@@ -75,4 +85,5 @@
     volumes:
       - "/etc/promtail:/etc/promtail"
       - "/var/log:/var/log:ro"
+      - "{{ promtail_positions_dir }}:{{ promtail_positions_dir }}"
     command: "-config.file=/etc/promtail/promtail-config.yml"

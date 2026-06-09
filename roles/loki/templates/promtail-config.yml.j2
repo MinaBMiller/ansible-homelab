@@ -10,8 +10,11 @@ server:
 
 positions:
   # Promtail tracks how far it's read in each file so it doesn't
-  # re-send logs after a restart.
-  filename: /tmp/positions.yaml
+  # re-send logs after a restart. This lives on a host-mounted volume
+  # (see promtail_positions_dir) so the bookmark survives container
+  # recreation and reboots — losing it means silently dropping any logs
+  # written while Promtail was down.
+  filename: {{ promtail_positions_dir }}/positions.yaml
 
 clients:
   - url: http://localhost:{{ loki_port }}/loki/api/v1/push

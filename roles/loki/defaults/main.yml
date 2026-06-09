@@ -21,3 +21,10 @@ loki_port: 3100
 
 # How long to retain logs
 loki_retention: "720h"  # 30 days
+
+# Where Promtail stores its read-position bookmark on the HOST.
+# Must be a persistent, host-mounted path (NOT /tmp or a container-internal
+# path) so the bookmark survives container recreation and reboots — otherwise
+# Promtail restarts with amnesia and silently loses any logs written while it
+# was down.
+promtail_positions_dir: "/var/lib/promtail"
