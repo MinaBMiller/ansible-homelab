@@ -1,0 +1,40 @@
+---
+# tasks/main.yml — Blackbox Role
+#
+# Deploys blackbox_exporter as a Docker container. Prometheus drives it: a
+# scrape job (in the prometheus role) tells it which URLs to probe.
+
+- name: Create blackbox config directory
+  ansible.builtin.file:
+    path: /etc/blackbox
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Deploy blackbox configuration
+  ansible.builtin.template:
+    src: blackbox.yml.j2
+    dest: /etc/blackbox/blackbox.yml
+    mode: '0644'
+  notify: Restart blackbox container
+
+- name: Pull blackbox-exporter Docker image
+  community.docker.docker_image:
+    name: "{{ blackbox_image }}"
+    source: pull
+
+- name: Run blackbox-exporter container
+  community.docker.docker_container:
+    name: blackbox
+    image: "{{ blackbox_image }}"
+    state: started
+    restart_policy: unless-stopped
+    network_mode: host
+    # NET_RAW lets the icmp (ping) module work if you use it later; the
+    # http_2xx module doesn't need it.
+    capabilities:
+      - NET_RAW
+    volumes:
+      - "/etc/blackbox:/etc/blackbox"
+    command: "--config.file=/etc/blackbox/blackbox.yml"

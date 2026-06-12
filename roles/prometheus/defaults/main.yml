@@ -42,3 +42,22 @@ prometheus_scrape_targets:
   - job_name: "grafana"
     targets:
       - "localhost:3000"
+
+# ── Blackbox (user-perspective) probing ──────────────────────────────────────
+#
+# The blackbox exporter (blackbox role) probes these URLs the way a user would
+# and reports probe_success / latency / HTTP status. Prometheus hands each URL
+# to the exporter; see the relabel block in prometheus.yml.j2.
+#
+# We probe by the host's real address (not localhost) so the checks read like
+# real user requests. NOTE: because the prober runs on this same VM, traffic to
+# the host's own IP goes over loopback and bypasses the external firewall — so
+# this won't catch an external network/firewall block (that needs an off-box
+# prober). Its value is validating the real HTTP response and covering services
+# with no metrics endpoint (e.g. nginx).
+prometheus_blackbox_exporter: "localhost:9115"
+prometheus_blackbox_targets:
+  - "http://{{ ansible_host }}:3000/api/health"   # Grafana UI
+  - "http://{{ ansible_host }}:9090/-/healthy"    # Prometheus
+  - "http://{{ ansible_host }}:3100/ready"        # Loki
+  - "http://{{ ansible_host }}/"                   # nginx (no metrics endpoint — blackbox is its only monitor)

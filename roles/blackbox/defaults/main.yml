@@ -1,0 +1,26 @@
+---
+# defaults/main.yml — Blackbox Role
+#
+# blackbox_exporter probes endpoints the way a *user* would — it makes an actual
+# HTTP/TCP/ICMP request and reports whether the service really responded
+# correctly: probe_success (1/0), probe_duration_seconds (latency),
+# probe_http_status_code, and probe_ssl_earliest_cert_expiry (TLS).
+#
+# This is BLACKBOX monitoring — checking a service from the outside — versus the
+# WHITEBOX checks (node_exporter, the `up` metric) that look from the inside.
+# `up` only confirms Prometheus could scrape /metrics; blackbox confirms the
+# real user-facing endpoint actually works.
+#
+# The exporter is a dumb prober: it probes whatever URL Prometheus hands it.
+# WHAT to probe is configured in the prometheus role (prometheus_blackbox_targets).
+#
+# NOTE / limitation: this runs on the same VM as the services. When a local
+# process connects to the host's own IP, the kernel routes it over loopback,
+# which bypasses the external firewall — so this can't detect an external
+# firewall/network block (that needs a prober on a separate machine).
+
+blackbox_image: "prom/blackbox-exporter:latest"
+
+# Port the exporter listens on. Prometheus scrapes it over localhost, so this
+# does not need a firewall rule.
+blackbox_port: 9115

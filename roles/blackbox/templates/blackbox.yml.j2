@@ -1,0 +1,28 @@
+# /etc/blackbox/blackbox.yml
+# Managed by Ansible
+#
+# Modules define HOW to probe. A Prometheus scrape job picks a module by name
+# (e.g. http_2xx) and passes it the target URL via the ?target= parameter.
+
+modules:
+  # Standard HTTP check: success = the endpoint returned a 2xx status.
+  http_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      valid_status_codes: []        # empty list = any 2xx counts as success
+      follow_redirects: true
+      preferred_ip_protocol: ip4    # avoid IPv6 ambiguity on this host
+
+  # Plain "is the TCP port open" check (no HTTP) — useful for non-HTTP services.
+  tcp_connect:
+    prober: tcp
+    timeout: 5s
+
+  # Ping check.
+  icmp:
+    prober: icmp
+    timeout: 5s
+    icmp:
+      preferred_ip_protocol: ip4
